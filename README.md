@@ -76,7 +76,7 @@ Firebase Hosting forwards `/api/**` to `apiV2`. Protected routes require a Fireb
 | GET, PUT, DELETE | `/api/auth/me` | Signed in | Read, update, or delete your account |
 
 ```bash
-curl "https://YOUR_PROJECT_ID.web.app/api/articles?tag=technology&page=1&limit=9"
+curl "https://articlex-dfc18.web.app/api/articles?tag=technology&page=1&limit=9"
 ```
 
 The article list also accepts `search`, `authorId`, and `sort`. Keyword search filters the articles fetched for the requested page, so matching articles can appear on later pages.

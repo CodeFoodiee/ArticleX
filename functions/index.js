@@ -1,12 +1,12 @@
 const { onRequest } = require('firebase-functions/v2/https');
-const admin = require('firebase-admin');
+const { initializeApp } = require('firebase-admin/app');
 
-admin.initializeApp();
+initializeApp();
 
 const app = require('./app');
 
 exports.apiV2 = onRequest({
-  region: 'us-central1',
-  timeoutSeconds: 60,
-  memory: '256MiB',
+    region: 'us-central1',
+    timeoutSeconds: 60,
+    memory: '256MiB',
 }, app);

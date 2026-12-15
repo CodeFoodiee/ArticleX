@@ -4,178 +4,42 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sign Up — ArticleX</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2.0.1">
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics-compat.js"></script>
-  <script src="firebase-config.js"></script>
-  <script src="script.js"></script>
+  <script src="firebase-config.js?v=2.0.1"></script>
+  <script src="script.js?v=2.0.1"></script>
+  <script src="auth.js?v=2.0.1" defer></script>
 </head>
-<body>
-  <div class="auth-page">
-    <div class="auth-card">
-      <a href="index.html" class="auth-close" aria-label="Close">✕</a>
-      <a href="index.html" class="auth-logo">ArticleX</a>
-      <p class="auth-subtitle">Join thousands of writers. Start your story today.</p>
-
-      <form id="signup-form" onsubmit="handleSignup(event)">
-        <div class="form-group">
-          <label class="form-label">Display Name</label>
-          <input type="text" id="field-username" class="form-input"
-            placeholder="Jane Smith" minlength="2" maxlength="30" required autofocus>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Email Address</label>
-          <input type="email" id="field-email" class="form-input"
-            placeholder="you@example.com" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Password</label>
-          <div style="position:relative">
-            <input type="password" id="field-password" class="form-input"
-              placeholder="At least 6 characters" minlength="6" required>
-            <button type="button" id="toggle-pass"
-              style="position:absolute;right:14px;top:50%;transform:translateY(-50%);
-                color:var(--text-muted);font-size:.95rem">👁</button>
-          </div>
-          
-          <div style="margin-top:8px">
-            <div style="display:flex;gap:4px;margin-bottom:4px">
-              <div style="height:3px;flex:1;border-radius:2px;background:var(--border)" id="sb1"></div>
-              <div style="height:3px;flex:1;border-radius:2px;background:var(--border)" id="sb2"></div>
-              <div style="height:3px;flex:1;border-radius:2px;background:var(--border)" id="sb3"></div>
-              <div style="height:3px;flex:1;border-radius:2px;background:var(--border)" id="sb4"></div>
-            </div>
-            <span id="strength-text" style="font-size:.75rem;color:var(--text-muted)"></span>
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">
-            Short Bio
-            <span style="color:var(--text-muted);font-weight:400">(optional)</span>
-          </label>
-          <input type="text" id="field-bio" class="form-input"
-            placeholder="Tell readers a little about yourself…" maxlength="200">
-        </div>
-
-        <div id="error-msg" style="display:none;padding:12px 16px;background:#fef2f2;
-          border:1px solid #fecaca;border-radius:var(--radius);color:#dc2626;
-          font-size:.875rem;margin-bottom:16px"></div>
-
-        <button type="submit" class="btn btn-primary" id="signup-btn"
-          style="width:100%;justify-content:center;padding:13px">
-          <span id="signup-text">Create Account</span>
-        </button>
-      </form>
-
-      <div class="auth-divider">or</div>
-
-      <button class="btn btn-secondary" id="google-btn"
-        style="width:100%;justify-content:center;gap:10px;padding:12px">
-        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
-          style="width:20px;height:20px" alt="Google">
-        Sign up with Google
-      </button>
-
-      <div class="auth-switch" style="margin-top:20px">
-        Already have an account? <a href="login.html">Sign in</a>
-      </div>
+<body class="olive-auth-page" data-auth-mode="signup">
+  <main class="auth-page">
+    <div class="auth-shell">
+      <section class="auth-art" aria-label="The Olive Edition">
+        <span class="auth-kicker">THE OLIVE EDITION</span>
+        <div class="auth-art-copy"><span class="auth-art-mark" aria-hidden="true">✧</span><h2>Words worth<br> sharing.</h2><p>A place for curious minds and meaningful stories.</p></div>
+        <span class="auth-art-footer">READ · WRITE · SHARE IDEAS</span>
+      </section>
+      <section class="auth-card">
+        <a href="index.html" class="auth-close" aria-label="Return to homepage">✕</a>
+        <a href="index.html" class="auth-logo">ArticleX</a>
+        <p class="auth-local" id="auth-local" hidden>LOCAL TEST ENVIRONMENT</p>
+        <h1>Begin your story.</h1><p class="auth-subtitle">Make space for your ideas. Join ArticleX.</p>
+        <form id="signup-form">
+        <div class="form-group"><label class="form-label" for="field-username">Display name</label><input class="form-input" id="field-username" type="text" autocomplete="name" placeholder="Jane Smith" minlength="2" maxlength="30" required></div>
+        <div class="form-group"><label class="form-label" for="field-email">Email address</label><input class="form-input" id="field-email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
+        <div class="form-group"><label class="form-label" for="field-password">Password</label><div class="auth-password"><input class="form-input" id="field-password" type="password" autocomplete="new-password" placeholder="At least 6 characters" minlength="6" required><button type="button" id="toggle-pass" aria-controls="field-password" aria-pressed="false">Show</button></div><div class="auth-strength" id="password-strength" data-score="0"><div class="auth-strength-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div><span id="strength-text" aria-live="polite"></span></div></div><div class="form-group"><label class="form-label" for="field-bio">Short bio <span class="auth-optional">(optional)</span></label><input type="text" id="field-bio" class="form-input" maxlength="200" placeholder="A little about yourself…"></div>
+        <div id="error-msg" class="auth-error" role="alert" hidden></div>
+        <button type="submit" class="btn btn-primary auth-submit" id="signup-btn"><span id="signup-text">Create account</span></button>
+        </form>
+        <a class="auth-continue" id="auth-continue" href="index.html" hidden>Continue with signed-in account →</a>
+        <div class="auth-divider">or</div>
+        <button type="button" class="btn btn-secondary auth-google" id="google-btn"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="">Continue with Google</button>
+        <p class="auth-switch">Already have an account? <a id="auth-switch-link" href="login.html">Sign in</a></p>
+      </section>
     </div>
-  </div>
-
+  </main>
   <div id="toast-container" class="toast-container"></div>
-
-  <script>
-    // Redirect if already signed in
-    onAuthReady(user => { if (user) window.location.href = 'index.html'; });
-
-    // Password visibility
-    document.getElementById('toggle-pass').addEventListener('click', () => {
-      const f = document.getElementById('field-password');
-      f.type = f.type === 'password' ? 'text' : 'password';
-    });
-
-    // Password strength
-    document.getElementById('field-password').addEventListener('input', e => {
-      const v = e.target.value;
-      let score = 0;
-      if (v.length >= 6)  score++;
-      if (v.length >= 10) score++;
-      if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
-      if (/[0-9!@#$%^&*]/.test(v)) score++;
-      const colors = ['', '#ef4444', '#f97316', '#eab308', '#22c55e'];
-      const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
-      for (let i = 1; i <= 4; i++)
-        document.getElementById(`sb${i}`).style.background =
-          i <= score ? colors[score] : 'var(--border)';
-      const st = document.getElementById('strength-text');
-      st.textContent = v ? labels[score] : '';
-      st.style.color = colors[score] || 'var(--text-muted)';
-    });
-
-    async function handleSignup(e) {
-      e.preventDefault();
-      const username = document.getElementById('field-username').value.trim();
-      const email    = document.getElementById('field-email').value.trim();
-      const password = document.getElementById('field-password').value;
-      const bio      = document.getElementById('field-bio').value.trim();
-      const btn      = document.getElementById('signup-btn');
-      const errDiv   = document.getElementById('error-msg');
-
-      btn.disabled = true;
-      document.getElementById('signup-text').textContent = 'Creating account…';
-      errDiv.style.display = 'none';
-
-      try {
-        // 1. Create Firebase Auth user
-        const cred = await fbAuth().createUserWithEmailAndPassword(email, password);
-
-        // 2. Set display name in Firebase Auth
-        await cred.user.updateProfile({ displayName: username });
-
-        // 3. Lazy-create + update Mongo profile via Cloud Function
-        const profile = await apiRequest('/auth/me');
-        if (username || bio) {
-          await apiRequest('/auth/me', {
-            method: 'PUT',
-            body: JSON.stringify({ username, bio }),
-          });
-        }
-        Auth.setProfile({ ...profile, username, bio });
-        logAnalyticsEvent('sign_up', { method: 'password' });
-
-        Toast.success(`Welcome to ArticleX, ${username}!`);
-        setTimeout(() => window.location.href = 'index.html', 800);
-      } catch (err) {
-        errDiv.textContent    = fbErrMsg(err);
-        errDiv.style.display  = 'block';
-        btn.disabled          = false;
-        document.getElementById('signup-text').textContent = 'Create Account';
-      }
-    }
-
-    document.getElementById('google-btn').addEventListener('click', async () => {
-      try {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        await fbAuth().signInWithPopup(provider);
-        logAnalyticsEvent('sign_up', { method: 'google' });
-        // Profile is lazy-created by the Cloud Function middleware
-        window.location.href = 'index.html';
-      } catch (err) {
-        Toast.error(fbErrMsg(err));
-      }
-    });
-
-    function fbErrMsg(err) {
-      const map = {
-        'auth/email-already-in-use': 'That email is already registered.',
-        'auth/invalid-email':        'Please enter a valid email address.',
-        'auth/weak-password':        'Password must be at least 6 characters.',
-        'auth/operation-not-allowed':'Email sign-up is not enabled.',
-      };
-      return map[err.code] || err.message;
-    }
-  </script>
 </body>
 </html>

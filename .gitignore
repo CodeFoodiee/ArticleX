@@ -10,3 +10,21 @@ firestore-debug.log
 ui-debug.log
 storage-debug.log
 frontend/firebase-config.js
+# Additional environment files
+.env.*
+!.env.example
+
+# Private credentials
+*serviceAccountKey*.json
+*firebase-adminsdk*.json
+*.pem
+*.key
+
+# Backup files
+*.bak
+*.backup
+
+# Local emulator data
+.firebase-export/
+emulator-data/
+firebase-export-*/

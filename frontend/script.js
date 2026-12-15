@@ -588,3 +588,248 @@ document.addEventListener('DOMContentLoaded', () => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMobileSearch, { once: true });
   else initMobileSearch();
 })();
+
+/* ArticleX — live article suggestions. Append once to frontend/script.js. */
+(() => {
+  'use strict';
+  const selector = '#nav-search-input, #navbar .nav-search input, #ax-search-query';
+  const debounceMs = 300;
+  const maxResults = 6;
+  const cache = new Map();
+  const states = new WeakMap();
+  let active = null;
+  let serial = 0;
+
+  const text = (value) => typeof value === 'string' ? value.trim() : '';
+  const queryOf = (input) => text(input.value).slice(0, 200);
+  const normalise = (value) => text(value).toLowerCase();
+
+  function setup(input) {
+    if (states.has(input)) return states.get(input);
+    const mobile = input.id === 'ax-search-query';
+    const anchor = input.closest(mobile ? '.ax-search-field' : '.nav-search');
+    if (!anchor) return null;
+    const panel = document.createElement('div');
+    panel.className = 'ax-suggestions' + (mobile ? ' ax-suggestions-mobile' : '');
+    panel.hidden = true;
+    const heading = document.createElement('div');
+    heading.className = 'ax-suggestions-heading';
+    heading.textContent = 'Matching stories';
+    const list = document.createElement('div');
+    list.className = 'ax-suggestions-list';
+    list.id = `ax-suggestions-list-${++serial}`;
+    list.setAttribute('role', 'listbox');
+    list.setAttribute('aria-label', 'Matching articles');
+    const status = document.createElement('div');
+    status.className = 'ax-suggestions-status';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    panel.append(heading, status, list);
+    if (mobile) anchor.after(panel);
+    else anchor.append(panel);
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-controls', list.id);
+    input.setAttribute('aria-expanded', 'false');
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('maxlength', '200');
+    const state = {input, panel, list, status, mobile, timer: null, controller: null, version: 0, rows: [], selected: -1, composing: false};
+    states.set(input, state);
+    // Keep the text field focused when choosing an option with a mouse.
+    list.addEventListener('mousedown', e => e.preventDefault());
+    list.addEventListener('click', e => {
+      const option = e.target.closest('[data-ax-option]');
+      if (option && list.contains(option)) choose(state, Number(option.dataset.axOption));
+    });
+    return state;
+  }
+
+  function cancel(state) {
+    clearTimeout(state.timer);
+    state.timer = null;
+    state.controller?.abort();
+    state.controller = null;
+    state.version++;
+  }
+  function close(state) {
+    if (!state) return;
+    cancel(state);
+    state.panel.hidden = true;
+    state.input.setAttribute('aria-expanded', 'false');
+    state.input.removeAttribute('aria-activedescendant');
+    state.selected = -1;
+    state.rows = [];
+    state.list.replaceChildren();
+    state.status.textContent = '';
+    if (active === state) active = null;
+  }
+  function open(state, message) {
+    state.panel.hidden = false;
+    state.input.setAttribute('aria-expanded', 'true');
+    state.status.textContent = message;
+    state.rows = [];
+    state.selected = -1;
+    state.input.removeAttribute('aria-activedescendant');
+    state.list.replaceChildren();
+  }
+  function isCurrent(state, version, query) {
+    return active === state && state.version === version && state.input.isConnected &&
+      queryOf(state.input) === query && (!state.mobile || state.input.closest('dialog')?.open);
+  }
+
+  function rank(article, query) {
+    const title = normalise(article.title);
+    if (title === query) return 0;
+    if (title.startsWith(query)) return 1;
+    if (title.includes(query)) return 2;
+    if (normalise(article.excerpt).includes(query)) return 3;
+    return 4;
+  }
+  function render(state, rows) {
+    state.rows = rows;
+    state.selected = -1;
+    state.input.removeAttribute('aria-activedescendant');
+    state.list.replaceChildren();
+    if (!rows.length) {
+      state.status.textContent = 'No matches in recent stories. Try a different search.';
+      return;
+    }
+    state.status.textContent = `${rows.length} ${rows.length === 1 ? 'suggestion' : 'suggestions'} · Select to read`;
+    const fragment = document.createDocumentFragment();
+    rows.forEach((article, i) => {
+      const option = document.createElement('div');
+      option.id = `${state.list.id}-option-${i}`;
+      option.className = 'ax-suggestion-option';
+      option.dataset.axOption = String(i);
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', 'false');
+      const icon = document.createElement('span');
+      icon.className = 'ax-suggestion-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5c3.5-1 6.5-.3 9 1.5 2.5-1.8 5.5-2.5 9-1.5V19c-3.5-1-6.5-.3-9 1.5-2.5-1.8-5.5-2.5-9-1.5zM12 6v14.5"/></svg>';
+      const copy = document.createElement('span');
+      copy.className = 'ax-suggestion-copy';
+      const title = document.createElement('span');
+      title.className = 'ax-suggestion-title';
+      title.textContent = article.title;
+      const meta = document.createElement('span');
+      meta.className = 'ax-suggestion-meta';
+      meta.textContent = article.author || 'Article';
+      copy.append(title, meta);
+      const arrow = document.createElement('span');
+      arrow.className = 'ax-suggestion-arrow';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = '↗';
+      option.append(icon, copy, arrow);
+      fragment.append(option);
+    });
+    state.list.append(fragment);
+  }
+  function choose(state, index) {
+    const article = state.rows[index];
+    if (!article) return;
+    close(state);
+    window.location.assign(`article.html?id=${encodeURIComponent(article.id)}`);
+  }
+  function select(state, index) {
+    state.selected = index;
+    const options = Array.from(state.list.children);
+    options.forEach((option, i) => option.setAttribute('aria-selected', String(i === index)));
+    if (index < 0) state.input.removeAttribute('aria-activedescendant');
+    else {
+      state.input.setAttribute('aria-activedescendant', options[index].id);
+      options[index].scrollIntoView({block: 'nearest', inline: 'nearest'});
+    }
+  }
+
+  async function load(state, query, version) {
+    const key = normalise(query);
+    const cached = cache.get(key);
+    if (cached && Date.now() - cached.time < 45000) {
+      if (isCurrent(state, version, query)) render(state, cached.rows);
+      return;
+    }
+    const controller = new AbortController();
+    state.controller = controller;
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      // Existing public API searches within a page; limit 50 is its supported maximum.
+      const params = new URLSearchParams({search: query, limit: '50', page: '1', sort: 'newest'});
+      const response = await fetch(`/api/articles?${params}`, {signal: controller.signal, headers: {Accept: 'application/json'}, cache: 'no-store'});
+      if (!response.ok) throw new Error('Search request failed');
+      const data = await response.json();
+      if (!Array.isArray(data.articles)) throw new Error('Invalid search response');
+      const seen = new Set();
+      const rows = data.articles.filter(a => a && text(a.id) && text(a.title))
+        .sort((a, b) => rank(a, key) - rank(b, key))
+        .filter(a => { if (seen.has(a.id)) return false; seen.add(a.id); return true; })
+        .slice(0, maxResults)
+        .map(a => ({id: a.id, title: text(a.title), author: text(a.author?.username)}));
+      cache.set(key, {time: Date.now(), rows});
+      if (cache.size > 24) cache.delete(cache.keys().next().value);
+      if (isCurrent(state, version, query)) render(state, rows);
+    } catch (_) {
+      if (isCurrent(state, version, query)) open(state, 'Suggestions unavailable. You can still submit your search.');
+    } finally {
+      clearTimeout(timeout);
+      if (state.controller === controller) state.controller = null;
+    }
+  }
+  function schedule(state) {
+    if (!state || state.composing) return;
+    if (active && active !== state) close(active);
+    active = state;
+    cancel(state);
+    const query = queryOf(state.input);
+    if (query.length < 2) { close(state); return; }
+    open(state, 'Searching articles…');
+    const version = state.version;
+    state.timer = setTimeout(() => {
+      if (isCurrent(state, version, query)) load(state, query, version);
+    }, debounceMs);
+  }
+
+  // Delegation also handles the navbar being rebuilt after Firebase sign-in.
+  document.addEventListener('focusin', e => {
+    if (e.target.matches(selector)) schedule(setup(e.target));
+    else if (active && !active.panel.contains(e.target)) close(active);
+  });
+  document.addEventListener('input', e => {
+    if (e.target.matches(selector) && !e.isComposing) schedule(setup(e.target));
+  });
+  document.addEventListener('compositionstart', e => {
+    if (!e.target.matches(selector)) return;
+    const state = setup(e.target);
+    if (state) { close(state); state.composing = true; }
+  });
+  document.addEventListener('compositionend', e => {
+    if (!e.target.matches(selector)) return;
+    const state = setup(e.target);
+    if (state) { state.composing = false; schedule(state); }
+  });
+  document.addEventListener('pointerdown', e => {
+    if (active && e.target !== active.input && !active.panel.contains(e.target)) close(active);
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (!e.target.matches(selector) || e.isComposing) return;
+    const state = states.get(e.target);
+    if (!state || state.panel.hidden) return;
+    if (e.key === 'Tab') { close(state); return; }
+    if (e.key === 'Escape') {
+      e.preventDefault(); e.stopPropagation(); close(state); return;
+    }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && state.rows.length) {
+      e.preventDefault(); e.stopPropagation();
+      const n = state.rows.length;
+      select(state, e.key === 'ArrowDown' ? (state.selected + 1) % n : (state.selected <= 0 ? n - 1 : state.selected - 1));
+    } else if (e.key === 'Enter' && state.selected >= 0) {
+      // Capture before the existing navbar Enter handler or mobile form submit.
+      e.preventDefault(); e.stopPropagation(); choose(state, state.selected);
+    }
+  }, true);
+  document.addEventListener('close', e => {
+    if (active?.mobile && e.target.id === 'ax-search-dialog') close(active);
+  }, true);
+  window.matchMedia('(max-width: 768px)').addEventListener('change', () => close(active));
+  window.addEventListener('pagehide', () => close(active));
+})();

@@ -1,8 +1,7 @@
 {
   "hosting": {
     "public": "frontend",
-    "cleanUrls": true,
-    "trailingSlash": false,
+    "cleanUrls": false,
     "ignore": [
       "firebase.json",
       "**/.*",

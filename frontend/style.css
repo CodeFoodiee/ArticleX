@@ -3785,3 +3785,103 @@ html {
 /* Hidden menus should not be reachable by keyboard. */
 .navbar .dropdown-menu { visibility: hidden; }
 .navbar .dropdown.open .dropdown-menu { visibility: visible; }
+/* ArticleX â€” live article suggestions. Append once to frontend/style.css. */
+.ax-suggestions {
+    min-width: 0;
+    border: 1px solid var(--gold, #C5A46D);
+    border-radius: 20px;
+    padding: 10px;
+    background: var(--bg-card, #F5E9D9);
+    color: var(--text-primary, #292C1C);
+    box-shadow: var(--shadow-lg, 0 20px 48px #292C1C26);
+    font-family: var(--font-body, sans-serif);
+    text-align: left;
+}
+.ax-suggestions[hidden] { display: none !important; }
+.navbar .nav-search > .ax-suggestions {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+}
+.ax-suggestions-heading {
+    margin: 5px 9px 2px;
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+.ax-suggestions-status {
+    margin: 4px 9px 8px;
+    font-size: .75rem;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+.ax-suggestions-list {
+    display: grid;
+    gap: 3px;
+    max-height: min(360px, 52vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+.ax-suggestion-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 54px;
+    padding: 7px 9px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    cursor: pointer;
+}
+.ax-suggestion-option[aria-selected="true"],
+.ax-suggestion-option:hover {
+    border-color: var(--gold, #C5A46D);
+    background: var(--bg-subtle);
+}
+.ax-suggestion-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--gold, #C5A46D);
+    border-radius: 11px;
+    background: var(--gradient);
+    color: var(--ivory, #FAF5EB);
+}
+.ax-suggestion-icon svg { width: 20px; height: 20px; }
+.ax-suggestion-copy { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.ax-suggestion-title {
+    font-family: var(--font-display, Georgia, serif);
+    font-size: 1.04rem;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ax-suggestion-meta {
+    font-size: .73rem;
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ax-suggestion-arrow { flex: none; color: var(--accent); font-size: .95rem; }
+@media (max-width: 768px) {
+    .navbar .nav-search > .ax-suggestions { display: none; }
+    .ax-suggestions-mobile {
+        padding: 7px;
+        border-radius: 16px;
+        box-shadow: none;
+        background: var(--bg);
+    }
+    .ax-suggestions-mobile .ax-suggestions-list { max-height: min(232px, 33dvh); }
+    .ax-suggestions-mobile .ax-suggestion-option { gap: 8px; padding: 6px; min-height: 50px; }
+    .ax-suggestions-mobile .ax-suggestion-icon { width: 32px; height: 32px; }
+    .ax-suggestions-mobile .ax-suggestion-title { font-size: .95rem; }
+}
